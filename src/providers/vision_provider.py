@@ -52,3 +52,8 @@ class VisionProvider:
         hand = results.multi_hand_landmarks[0]
         tip = hand.landmark[self.mp_hands.HandLandmark.INDEX_FINGER_TIP]
         return Coordinate(x=tip.x, y=tip.y)
+
+    def get_landmarks_snapshot(self, frame_bgr) -> Dict[str, Coordinate]:
+        """Perform full analysis on a single frame and return pose landmarks."""
+        p_res, _ = self.process_frame(frame_bgr)
+        return self.map_pose_landmarks(p_res)

@@ -25,8 +25,29 @@ def sample_gesture():
         gesture_name="Wave",
         keyboard_input="W",
         start_position={"left_hand": Coordinate(x=0.1, y=0.2)},
-        end_position={"left_hand": Coordinate(x=0.3, y=0.4)}
+        end_position={"left_hand": Coordinate(x=0.3, y=0.4)},
+        landmarks={"LEFT_WRIST": Coordinate(x=0.5, y=0.6)}
     )
+
+def test_add_screenshot_gesture_success(gesture_service, mock_repo):
+    # Setup
+    username = "test_user"
+    user = UserDto(username=username, password_hash=b"hash", gestures=[])
+    mock_repo.get_user.return_value = user
+    
+    screenshot_gesture = GestureConfig(
+        gesture_id=2,
+        gesture_name="Snapshot",
+        keyboard_input="S",
+        landmarks={"NOSE": Coordinate(x=0.5, y=0.5)}
+    )
+    
+    # Act
+    result = gesture_service.add_gesture(username, screenshot_gesture)
+    
+    # Assert
+    assert result == f"Gesture {screenshot_gesture.gesture_id} added."
+    mock_repo.add_gesture_to_user.assert_called_once_with(username, screenshot_gesture)
 
 def test_add_gesture_success(gesture_service, mock_repo, sample_gesture):
     # Setup

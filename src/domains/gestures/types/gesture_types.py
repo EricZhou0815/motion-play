@@ -10,8 +10,9 @@ class GestureConfig(BaseModel):
     gesture_id: int
     gesture_name: str
     keyboard_input: str
-    start_position: Dict[str, Coordinate]
-    end_position: Dict[str, Coordinate]
+    start_position: Optional[Dict[str, Coordinate]] = None
+    end_position: Optional[Dict[str, Coordinate]] = None
+    landmarks: Optional[Dict[str, Coordinate]] = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
