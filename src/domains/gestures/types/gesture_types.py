@@ -1,0 +1,22 @@
+from datetime import datetime
+from typing import Dict, List, Optional
+from pydantic import BaseModel, Field
+
+class Coordinate(BaseModel):
+    x: float
+    y: float
+
+class GestureConfig(BaseModel):
+    gesture_id: int
+    gesture_name: str
+    keyboard_input: str
+    start_position: Dict[str, Coordinate]
+    end_position: Dict[str, Coordinate]
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+class UserDto(BaseModel):
+    username: str
+    password_hash: bytes
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    gestures: List[GestureConfig] = []
