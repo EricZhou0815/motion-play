@@ -1,0 +1,17 @@
+{
+    "compilerOptions": {
+        "composite": true,
+        "target": "ESNext",
+        "module": "CommonJS",
+        "outDir": "dist-electron",
+        "strict": true,
+        "moduleResolution": "Node",
+        "esModuleInterop": true,
+        "skipLibCheck": true,
+        "forceConsistentCasingInFileNames": true,
+        "rootDir": "electron"
+    },
+    "include": [
+        "electron"
+    ]
+}

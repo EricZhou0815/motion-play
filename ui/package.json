@@ -1,0 +1,27 @@
+{
+    "name": "motion-play-ui",
+    "version": "1.0.0",
+    "main": "dist-electron/main.js",
+    "scripts": {
+        "dev": "vite",
+        "build": "tsc && vite build && tsc -p tsconfig.electron.json && electron-builder",
+        "preview": "vite preview",
+        "electron:dev": "concurrently --kill-others --prefix \"[{name}]\" --names \"VITE,TSC,ELEC\" --prefix-colors \"cyan,magenta,green\" \"npm run dev\" \"tsc -p tsconfig.electron.json --watch\" \"npx wait-on tcp:5173 && electron .\""
+    },
+    "dependencies": {
+        "react": "^18.2.0",
+        "react-dom": "^18.2.0",
+        "lucide-react": "^0.284.0"
+    },
+    "devDependencies": {
+        "@types/react": "^18.2.14",
+        "@types/react-dom": "^18.2.6",
+        "@vitejs/plugin-react": "^4.0.1",
+        "electron": "^25.1.1",
+        "electron-builder": "^24.4.0",
+        "typescript": "^5.0.2",
+        "vite": "^4.3.9",
+        "concurrently": "^8.2.0",
+        "wait-on": "^7.0.1"
+    }
+}
