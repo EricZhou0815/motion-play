@@ -1,14 +1,34 @@
-# Harness Engineering: Agent-First Development
 
-This repository contains the blueprints for **agentic software engineering**. It is heavily inspired by OpenAI's internal practices for building software entirely with AI agents. 
+## 🎮 Running Motion-Play (Project Specific)
 
-The goal of this harness is to provide the **predictable structure, rigid boundaries, and continuous feedback loops** that agents need to operate autonomously without their code collapsing into chaos over time.
+### 1. Prerequisite: Local Infrastructure
+Ensure you have **MongoDB** running locally. The default connection string is `mongodb://localhost:27017`.
 
-Instead of writing code, your job as the human engineer is to design the boundaries and review the output. The agents do the execution.
+### 2. Run the Unified Application
+The project now runs through the **Harness Architecture**. This initializes the Camera Runtime, Vision Providers, and Gesture Services:
+```bash
+# Start the real-time camera loop and gesture recognition
+python3 run.py
+```
+
+### 3. Run Semantic & Unit Tests
+Continuous feedback is provided by the test suite:
+```bash
+# Verify Recognition Logic and Gesture CRUD
+PYTHONPATH=src pytest tests/domains/gestures/
+```
+
+### 4. Run the Architecture Linter
+Maintain the layered boundaries (`Types → Config → Repo → Service → Runtime`):
+```bash
+python3 scripts/lint/check_imports.py --root .
+```
 
 ---
 
+
 ## 🚀 How to Use This Harness in a Project
+
 
 You can apply this harness to any new or existing project to make it "agent-ready".
 

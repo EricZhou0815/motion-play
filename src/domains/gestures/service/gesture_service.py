@@ -1,16 +1,37 @@
 from typing import List, Optional
-from ..types.gesture_types import UserDto, GestureConfig
-from ..repo.gesture_repo import GestureRepo
-from ..config.gestures_config import config
+from domains.gestures.types.gesture_types import UserDto, GestureConfig
+from domains.gestures.repo.gesture_repo import GestureRepo
+from domains.gestures.config.gestures_config import config
+from providers.auth_provider import AuthProvider
 
 class GestureService:
-    def __init__(self, repo: GestureRepo):
+    def __init__(self, repo: GestureRepo, auth: AuthProvider):
         self.repo = repo
+        self.auth = auth
     
     def register_user(self, username: str, password_raw: str) -> str:
         """Logic for user registration."""
-        # TODO: Move hashing logic here (per GOLDEN_PRINCIPLES.md, keep Service as logic owner)
-        raise NotImplementedError()
+        if self.repo.get_user(username):
+            return "Username already exists. Please choose another."
+
+        user = UserDto(
+            username=username,
+            password_hash=self.auth.hash_password(password_raw),
+            gestures=[]
+        )
+        self.repo.upsert_user(user)
+        return "User registered successfully!"
+
+    def login_user(self, username: str, password_raw: str) -> str:
+        """Logs in a user by verifying the username and password."""
+        user = self.repo.get_user(username)
+        if not user:
+            return "User does not exist."
+
+        if not self.auth.check_password(password_raw, user.password_hash):
+            return "Incorrect password."
+        
+        return "Login successful!"
     
     def add_gesture(self, username: str, gesture: GestureConfig) -> str:
         """Logic for adding a gesture with validation."""
@@ -27,3 +48,23 @@ class GestureService:
             
         self.repo.add_gesture_to_user(username, gesture)
         return f"Gesture {gesture.gesture_id} added."
+
+    def get_gesture(self, username: str, gesture_id: int) -> Optional[GestureConfig]:
+        user = self.repo.get_user(username)
+        if not user:
+            return None
+        return next((g for g in user.gestures if g.gesture_id == gesture_id), None)
+
+    def list_all_gestures(self, username: str) -> List[GestureConfig]:
+        user = self.repo.get_user(username)
+        return user.gestures if user else []
+
+    def update_gesture(self, username: str, gesture_id: int, update_fields: dict) -> str:
+        # Atomic update logic moved to Repo
+        self.repo.update_gesture_in_user(username, gesture_id, update_fields)
+        return f"Gesture {gesture_id} updated."
+
+    def delete_gesture(self, username: str, gesture_id: int) -> str:
+        self.repo.delete_gesture_from_user(username, gesture_id)
+        return f"Gesture {gesture_id} deleted."
+

@@ -46,6 +46,14 @@
 | Fast motion (Blur)                 | System holds previous state for 50ms to prevent jitter  |
 | Duplicate keybinds                 | Prevent saving if the same key is bound to two gestures |
 | Background focus                   | Must trigger keypresses even when App is minimized      |
+*   **Edge Cases:** Poor lighting, Fast motion, Duplicate keybinds, Background focus.
+    *   **WoW Gaming Journey:** Immersive RPG control where leaning=steering, walking=forward, and arm-poses=combat rotations (1-6).
+    *   **Low-latency requirement:** <50ms processing is non-negotiable for gaming responsiveness.
+
+### Advanced Mechanics (High-Priority)
+1.  **Leaning Interaction:** Horizontal offset between shoulder-center and hip-center.
+2.  **Walking Oscillation:** High-frequency vertical Y-bounce of shoulders.
+3.  **Step-Back Scale:** Decrease in landmark bounding-box size when moving away from sensors.
 
 ---
 

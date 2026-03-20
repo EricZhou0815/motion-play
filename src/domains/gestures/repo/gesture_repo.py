@@ -1,5 +1,5 @@
 from typing import List, Optional
-from ..types.gesture_types import UserDto, GestureConfig
+from domains.gestures.types.gesture_types import UserDto, GestureConfig
 
 class GestureRepo:
     """Interface/base class for gesture persistence."""
@@ -14,3 +14,7 @@ class GestureRepo:
     
     def delete_gesture_from_user(self, username: str, gesture_id: int) -> None:
         raise NotImplementedError()
+    
+    def update_gesture_in_user(self, username: str, gesture_id: int, update_fields: dict) -> None:
+        raise NotImplementedError()
+

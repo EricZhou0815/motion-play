@@ -1,8 +1,0 @@
-opencv-python
-mediapipe
-pynput
-flask
-flask-socketio
-pyautogui
-pymongo
-bcrypt
