@@ -74,32 +74,39 @@ function spawnPythonEngine() {
         env: { ...process.env, PYTHONPATH: srcPath },
         stdio: ['pipe', 'pipe', 'pipe']
     });
+    let stdoutBuffer = '';
     pythonProcess.stdout?.on('data', (data) => {
-        const raw = data.toString();
-        // 🧪 Telemetry Router: Silence high-frequency data from the terminal
-        if (raw.includes('DATA:LANDMARKS:')) {
-            const parts = raw.split('DATA:LANDMARKS:');
-            const json = parts[1].split('\n')[0].trim();
-            mainWindow?.webContents.send('landmarks-update', json);
-        }
-        if (raw.includes('DATA:FRAME:')) {
-            const parts = raw.split('DATA:FRAME:');
-            const base64 = parts[1].split('\n')[0].trim();
-            mainWindow?.webContents.send('frame-update', base64);
-        }
-        if (raw.includes('EVENT:GESTURE_SAVED:')) {
-            const parts = raw.split('EVENT:GESTURE_SAVED:');
-            const json = parts[1].split('\n')[0].trim();
-            process.stdout.write(`✅ EVENT: Gesture Saved to SQLite: ${json}\n`);
-            mainWindow?.webContents.send('gesture-saved', json);
-        }
-        // 📝 Standard Logs: Only print if it's NOT a data packet
-        if (!raw.includes('DATA:FRAME:') && !raw.includes('DATA:LANDMARKS:')) {
-            // Clean up any stray fragments for the terminal
-            const cleanLog = raw.replace(/DATA:FRAME:.*?\n/g, '').replace(/DATA:LANDMARKS:.*?\n/g, '').trim();
-            if (cleanLog) {
-                process.stdout.write(`[Python]: ${cleanLog}\n`);
-                mainWindow?.webContents.send('engine-log', cleanLog);
+        stdoutBuffer += data.toString();
+        const lines = stdoutBuffer.split('\n');
+        stdoutBuffer = lines.pop() || ''; // Buffer partial line
+        for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed)
+                continue;
+            // 🧪 Telemetry Router (Must be strictly filtered)
+            if (trimmed.includes('DATA:LANDMARKS:')) {
+                const json = trimmed.split('DATA:LANDMARKS:')[1].trim();
+                mainWindow?.webContents.send('landmarks-update', json);
+            }
+            else if (trimmed.includes('DATA:FRAME:')) {
+                const base64 = trimmed.split('DATA:FRAME:')[1].trim();
+                mainWindow?.webContents.send('frame-update', base64);
+            }
+            else if (trimmed.includes('EVENT:GESTURE_SAVED:')) {
+                const json = trimmed.split('EVENT:GESTURE_SAVED:')[1].trim();
+                process.stdout.write(`✅ [Engine] Gesture Saved: ${json}\n`);
+                mainWindow?.webContents.send('gesture-saved', json);
+            }
+            else if (trimmed.includes('DEBUG:') || trimmed.includes('ERROR:')) {
+                process.stdout.write(`[Engine-Debug]: ${trimmed}\n`);
+                mainWindow?.webContents.send('engine-log', trimmed);
+            }
+            else {
+                // Heuristic filter: If it's a long string without spaces, it's leaked binary data
+                if (trimmed.length < 300 && trimmed.includes(' ')) {
+                    process.stdout.write(`[Python]: ${trimmed}\n`);
+                    mainWindow?.webContents.send('engine-log', trimmed);
+                }
             }
         }
     });
