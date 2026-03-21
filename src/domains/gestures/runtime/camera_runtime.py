@@ -24,6 +24,8 @@ class CameraRuntime:
         self.custom_gestures = []
         self.command_queue = queue.Queue()
         self.running = True
+        self.real_input_enabled = True # Toggle for real OS input vs UI-only display
+        self.last_press_time = {} # Debounce map for keys
 
     def _listen_to_stdin(self):
         """Threaded listener for commands from Electron."""
@@ -63,6 +65,15 @@ class CameraRuntime:
                 # Notify UI back via standard event protocol
                 event_data = f"EVENT:GESTURE_SAVED:{json.dumps(new_g.model_dump(mode='json'))}"
                 print(event_data)
+            
+            elif cmd_str.startswith("TOGGLE_INPUT:"):
+                state = cmd_str.split(":")[1]
+                self.real_input_enabled = (state == "ON")
+                print(f"DEBUG: Real Input Mode: {'ENABLED' if self.real_input_enabled else 'DISABLED (Display Only)'}")
+            
+            elif cmd_str == "QUIT":
+                print("DEBUG: Graceful shutdown request from UI.")
+                self.running = False
         except Exception as e:
             print(f"ERROR: Failed to process remote command: {e}")
 
@@ -123,29 +134,30 @@ class CameraRuntime:
                 # Dynamic matching from DB
                 for g in self.custom_gestures:
                     if g.landmarks and self.recognition.match_gesture(p_land, g.landmarks):
-                        self.input.press_key(g.keyboard_input)
+                        self._trigger_input(g.keyboard_input)
 
                 # Steering (A/D)
                 lean = self.recognition.detect_leaning(p_land)
-                if lean == "left": self.input.press_key('a')
-                elif lean == "right": self.input.press_key('d')
+                # Steering often needs higher polling than 0.5s cooldown, but for now let's use it
+                if lean == "left": self._trigger_input('a', cooldown=0.1)
+                elif lean == "right": self._trigger_input('d', cooldown=0.1)
 
                 # Vertical (Space/Forward/Backward)
                 if self.recognition.detect_jump(p_land, self.base_height):
-                    self.input.press_key('space')
+                    self._trigger_input('space')
                 elif self.recognition.detect_walking_in_place(p_land, time.time()):
-                    self.input.press_key('w')
+                    self._trigger_input('w', cooldown=0.2)
                 elif self.base_scale and self.recognition.detect_step_back(p_land, self.base_scale):
-                    self.input.press_key('s')
+                    self._trigger_input('s', cooldown=0.2)
 
                 # 3. Combat Rotation (1-6)
-                if self.recognition.is_both_arms_raised(p_land): self.input.press_key('3')
-                elif self.recognition.detect_arm_raised(p_land, "left"): self.input.press_key('1')
-                elif self.recognition.detect_arm_raised(p_land, "right"): self.input.press_key('2')
+                if self.recognition.is_both_arms_raised(p_land): self._trigger_input('3')
+                elif self.recognition.detect_arm_raised(p_land, "left"): self._trigger_input('1')
+                elif self.recognition.detect_arm_raised(p_land, "right"): self._trigger_input('2')
                 
-                if self.recognition.is_both_arms_horizontal(p_land): self.input.press_key('6')
-                elif self.recognition.is_arm_horizontal(p_land, "left"): self.input.press_key('4')
-                elif self.recognition.is_arm_horizontal(p_land, "right"): self.input.press_key('5')
+                if self.recognition.is_both_arms_horizontal(p_land): self._trigger_input('6')
+                elif self.recognition.is_arm_horizontal(p_land, "left"): self._trigger_input('4')
+                elif self.recognition.is_arm_horizontal(p_land, "right"): self._trigger_input('5')
 
             # Mouse Cursor (Hand tip)
             if h_tip:
@@ -156,3 +168,17 @@ class CameraRuntime:
             
         cap.release()
         self.running = False
+
+    def _trigger_input(self, key_name: str, cooldown: float = 0.5):
+        """Helper to handle input with debouncing and mode check."""
+        now = time.time()
+        if key_name in self.last_press_time and (now - self.last_press_time[key_name]) < cooldown:
+            return
+
+        # 1. Notify UI regardless of mode
+        print(f"DATA:INPUT_EVENT:{key_name}")
+        self.last_press_time[key_name] = now
+
+        # 2. Perform real press if enabled
+        if self.real_input_enabled:
+            self.input.press_key(key_name)

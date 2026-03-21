@@ -15,7 +15,7 @@ class GesturesConfig(BaseSettings):
     # Movement thresholds (relative to base height)
     jump_movement_threshold_factor: float = 0.1
     walking_movement_threshold_factor: float = 0.04
-    arm_raise_angle_threshold: float = 60.0
+    arm_raise_angle_threshold: float = 80.0
 
 
 

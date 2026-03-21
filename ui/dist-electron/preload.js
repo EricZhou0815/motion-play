@@ -16,8 +16,17 @@ electron_1.contextBridge.exposeInMainWorld('electronAPI', {
     onGestureSaved: (callback) => {
         electron_1.ipcRenderer.on('gesture-saved', (_event, value) => callback(value));
     },
+    onInputEvent: (callback) => {
+        electron_1.ipcRenderer.on('input-event', (_event, value) => callback(value));
+    },
     // Triggers
     sendCapture: (name, key) => {
         electron_1.ipcRenderer.send('capture-gesture', name, key);
+    },
+    sendToggleInput: (enabled) => {
+        electron_1.ipcRenderer.send('toggle-input', enabled);
+    },
+    quitApp: () => {
+        electron_1.ipcRenderer.send('quit-app');
     }
 });

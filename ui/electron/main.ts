@@ -65,6 +65,10 @@ function spawnPythonEngine() {
                 const base64 = trimmed.split('DATA:FRAME:')[1].trim();
                 mainWindow?.webContents.send('frame-update', base64);
             }
+            else if (trimmed.includes('DATA:INPUT_EVENT:')) {
+                const key = trimmed.split('DATA:INPUT_EVENT:')[1].trim();
+                mainWindow?.webContents.send('input-event', key);
+            }
             else if (trimmed.includes('EVENT:GESTURE_SAVED:')) {
                 const json = trimmed.split('EVENT:GESTURE_SAVED:')[1].trim();
                 process.stdout.write(`✅ [Engine] Gesture Saved: ${json}\n`);
@@ -106,6 +110,24 @@ ipcMain.on('capture-gesture', (_event, name, key) => {
         process.stdout.write(`🔌 [Electron] Sending Capture Command: ${cmd}`);
         pythonProcess.stdin.write(cmd);
     }
+});
+
+ipcMain.on('toggle-input', (_event, enabled: boolean) => {
+    if (pythonProcess && pythonProcess.stdin) {
+        const cmd = `TOGGLE_INPUT:${enabled ? 'ON' : 'OFF'}\n`;
+        process.stdout.write(`🔌 [Electron] Sending Toggle Command: ${cmd}`);
+        pythonProcess.stdin.write(cmd);
+    }
+});
+
+ipcMain.on('quit-app', () => {
+    if (pythonProcess && pythonProcess.stdin) {
+        pythonProcess.stdin.write("QUIT\n");
+    }
+    // Small delay to let Python confirm or just exit
+    setTimeout(() => {
+        app.quit();
+    }, 200);
 });
 
 app.on('ready', () => {
