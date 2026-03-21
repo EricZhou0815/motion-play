@@ -400,23 +400,23 @@ const App: React.FC = () => {
                                             >
                                                 {editingGesture === g.gesture_id ? 'PRESS ANY KEY' : g.keyboard_input}
                                             </div>
-                                            
-                                            {/* 🎚 Sensitivity Slider */}
-                                            <div className="sensitivity-control">
-                                                <div className="control-label">
-                                                    <span>SENSITIVITY</span>
-                                                    <span className="control-val">{(g.sensitivity ?? 0.5).toFixed(1)}</span>
-                                                </div>
-                                                <input 
-                                                    type="range" 
-                                                    min="0" 
-                                                    max="1" 
-                                                    step="0.05" 
-                                                    value={g.sensitivity ?? 0.5} 
-                                                    onChange={(e) => handleUpdateGesture(g.gesture_id, null, null, parseFloat(e.target.value))}
-                                                    className="sensitivity-slider"
-                                                />
+                                        </div>
+                                        
+                                        {/* 🎚 Sensitivity Slider (Separate Row) */}
+                                        <div className="sensitivity-control">
+                                            <div className="control-label">
+                                                <span>SENSITIVITY</span>
+                                                <span className="control-val">{(g.sensitivity ?? 0.5).toFixed(1)}</span>
                                             </div>
+                                            <input 
+                                                type="range" 
+                                                min="0" 
+                                                max="1" 
+                                                step="0.05" 
+                                                value={g.sensitivity ?? 0.5} 
+                                                onChange={(e) => handleUpdateGesture(g.gesture_id, null, null, parseFloat(e.target.value))}
+                                                className="sensitivity-slider"
+                                            />
                                         </div>
                                         <div className="gesture-card-actions">
                                             <button 

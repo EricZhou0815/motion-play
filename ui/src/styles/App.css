@@ -214,14 +214,17 @@ body {
 }
 
 .gesture-card-content {
-  padding: 20px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
 }
 
 .gesture-card-main {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
+  gap: 16px;
 }
 
 .gesture-card-main h3 {
@@ -758,10 +761,14 @@ body {
 
 /* 🎚 SENSITIVITY SLIDER */
 .sensitivity-control {
-  margin-top: 15px;
+  margin-bottom: 24px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .control-label {
