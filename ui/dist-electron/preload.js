@@ -28,5 +28,23 @@ electron_1.contextBridge.exposeInMainWorld('electronAPI', {
     },
     quitApp: () => {
         electron_1.ipcRenderer.send('quit-app');
+    },
+    startEngine: () => {
+        electron_1.ipcRenderer.send('start-engine');
+    },
+    stopEngine: () => {
+        electron_1.ipcRenderer.send('stop-engine');
+    },
+    updateGesture: (username, id, key, name) => {
+        electron_1.ipcRenderer.send('update-gesture', username, id, key, name);
+    },
+    deleteGesture: (username, id) => {
+        electron_1.ipcRenderer.send('delete-gesture', username, id);
+    },
+    login: (user, pass) => {
+        return electron_1.ipcRenderer.invoke('login', user, pass);
+    },
+    register: (user, email, pass) => {
+        return electron_1.ipcRenderer.invoke('register', user, email, pass);
     }
 });

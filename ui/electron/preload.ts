@@ -28,5 +28,23 @@ contextBridge.exposeInMainWorld('electronAPI', {
     },
     quitApp: () => {
         ipcRenderer.send('quit-app');
+    },
+    startEngine: () => {
+        ipcRenderer.send('start-engine');
+    },
+    stopEngine: () => {
+        ipcRenderer.send('stop-engine');
+    },
+    updateGesture: (username: string, id: number, key: string | null, name: string | null) => {
+        ipcRenderer.send('update-gesture', username, id, key, name);
+    },
+    deleteGesture: (username: string, id: number) => {
+        ipcRenderer.send('delete-gesture', username, id);
+    },
+    login: (user: string, pass: string) => {
+        return ipcRenderer.invoke('login', user, pass);
+    },
+    register: (user: string, email: string, pass: string) => {
+        return ipcRenderer.invoke('register', user, email, pass);
     }
 });

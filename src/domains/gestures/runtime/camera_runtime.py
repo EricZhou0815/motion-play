@@ -162,7 +162,8 @@ class CameraRuntime:
             # Mouse Cursor (Hand tip)
             if h_tip:
                 cx, cy = self.recognition.calculate_mouse_position(h_tip, self.screen_w, self.screen_h)
-                self.input.mouse_move(cx, cy)
+                if self.real_input_enabled:
+                    self.input.mouse_move(cx, cy)
 
             if key == ord('q'): break
             

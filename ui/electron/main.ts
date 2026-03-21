@@ -32,16 +32,18 @@ function createWindow() {
 }
 
 // ✨ Sidecar Engine: Spawning Python (Absolute Pathing)
-function spawnPythonEngine() {
+function spawnPythonEngine(username: string = 'player1') {
+    if (pythonProcess) return; // Already running
+
     const pythonBinary = 'python3';
     // Resolve absolute path to the Python main script
     const engineScript = path.resolve(app.getAppPath(), '../src/main.py');
     const srcPath = path.resolve(app.getAppPath(), '../src');
 
-    process.stdout.write(`🔌 Attempting to spawn Python: ${pythonBinary} ${engineScript}\n`);
+    process.stdout.write(`🔌 Attempting to spawn Python: ${pythonBinary} ${engineScript} user=${username}\n`);
     console.log(`🔌 Attempting to spawn Python: ${pythonBinary} ${engineScript}`);
 
-    pythonProcess = spawn(pythonBinary, [engineScript], {
+    pythonProcess = spawn(pythonBinary, [engineScript, 'run', username], {
         env: { ...process.env, PYTHONPATH: srcPath },
         stdio: ['pipe', 'pipe', 'pipe']
     });
@@ -120,9 +122,137 @@ ipcMain.on('toggle-input', (_event, enabled: boolean) => {
     }
 });
 
+ipcMain.on('start-engine', (_event, username: string) => {
+    spawnPythonEngine(username);
+});
+
+ipcMain.on('stop-engine', () => {
+    if (pythonProcess) {
+        pythonProcess.stdin?.write("QUIT\n");
+        const procToKill = pythonProcess;
+        pythonProcess = null;
+        setTimeout(() => procToKill.kill(), 500);
+    }
+});
+
+ipcMain.on('update-gesture', (_event, username: string, id: number, newKey: string | null, newName: string | null) => {
+    const pythonBinary = 'python3';
+    const engineScript = path.resolve(app.getAppPath(), '../src/main.py');
+    const srcPath = path.resolve(app.getAppPath(), '../src');
+
+    process.stdout.write(`🛠 [Electron] One-shot Update [${username}]: ${id} -> ${newKey || '-'} / ${newName || '-'}\n`);
+    spawn(pythonBinary, [
+        engineScript, 
+        'update', 
+        username,
+        id.toString(), 
+        newKey || 'null', 
+        newName || 'null'
+    ], {
+        env: { ...process.env, PYTHONPATH: srcPath }
+    });
+});
+
+ipcMain.on('delete-gesture', (_event, username: string, id: number) => {
+    const pythonBinary = 'python3';
+    const engineScript = path.resolve(app.getAppPath(), '../src/main.py');
+    const srcPath = path.resolve(app.getAppPath(), '../src');
+
+    process.stdout.write(`🗑 [Electron] One-shot Delete [${username}]: ${id}\n`);
+    spawn(pythonBinary, [engineScript, 'delete', username, id.toString()], {
+        env: { ...process.env, PYTHONPATH: srcPath }
+    });
+});
+
+ipcMain.handle('login', async (_event, user, pwd) => {
+    return new Promise((resolve) => {
+        const pythonBinary = 'python3';
+        const engineScript = path.resolve(app.getAppPath(), '../src/main.py');
+        const srcPath = path.resolve(app.getAppPath(), '../src');
+        const child = spawn(pythonBinary, [engineScript, 'login', user, pwd], {
+            env: { ...process.env, PYTHONPATH: srcPath }
+        });
+
+        let resolved = false;
+        child.stdout.on('data', (d) => {
+            const out = d.toString();
+            process.stdout.write(`🐍 [Python Auth] ${out}`);
+            if (out.includes('SUCCESS:AUTH:')) {
+                resolved = true;
+                resolve({ success: true, user: out.split('SUCCESS:AUTH:')[1].trim() });
+            }
+            if (out.includes('ERROR:AUTH:')) {
+                resolved = true;
+                resolve({ success: false, error: out.split('ERROR:AUTH:')[1].trim() });
+            }
+        });
+
+        child.stderr.on('data', (d) => {
+            const err = d.toString();
+            process.stderr.write(`❌ [Python Error] ${err}`);
+        });
+
+        child.on('close', (code) => {
+            if (!resolved) {
+                resolve({ success: false, error: `Process exited with code ${code}` });
+            }
+        });
+
+        setTimeout(() => {
+            if (!resolved) {
+                child.kill();
+                resolve({ success: false, error: 'Authentication Timeout' });
+            }
+        }, 15000);
+    });
+});
+
+ipcMain.handle('register', async (_event, user, email, pwd) => {
+    return new Promise((resolve) => {
+        const pythonBinary = 'python3';
+        const engineScript = path.resolve(app.getAppPath(), '../src/main.py');
+        const srcPath = path.resolve(app.getAppPath(), '../src');
+        const child = spawn(pythonBinary, [engineScript, 'register', user, email, pwd], {
+            env: { ...process.env, PYTHONPATH: srcPath }
+        });
+
+        let resolved = false;
+        child.stdout.on('data', (d) => {
+            const out = d.toString();
+            process.stdout.write(`🐍 [Python Auth] ${out}`);
+            if (out.includes('SUCCESS:AUTH:')) {
+                resolved = true;
+                resolve({ success: true, user: out.split('SUCCESS:AUTH:')[1].trim() });
+            }
+            if (out.includes('ERROR:AUTH:')) {
+                resolved = true;
+                resolve({ success: false, error: out.split('ERROR:AUTH:')[1].trim() });
+            }
+        });
+
+        child.stderr.on('data', (d) => {
+            const err = d.toString();
+            process.stderr.write(`❌ [Python Error] ${err}`);
+        });
+
+        child.on('close', (code) => {
+            if (!resolved) {
+                resolve({ success: false, error: `Process exited with code ${code}` });
+            }
+        });
+
+        setTimeout(() => {
+            if (!resolved) {
+                child.kill();
+                resolve({ success: false, error: 'Registration Timeout' });
+            }
+        }, 15000);
+    });
+});
+
 ipcMain.on('quit-app', () => {
-    if (pythonProcess && pythonProcess.stdin) {
-        pythonProcess.stdin.write("QUIT\n");
+    if (pythonProcess) {
+        pythonProcess.stdin?.write("QUIT\n");
     }
     // Small delay to let Python confirm or just exit
     setTimeout(() => {
@@ -132,7 +262,6 @@ ipcMain.on('quit-app', () => {
 
 app.on('ready', () => {
     createWindow();
-    spawnPythonEngine();
 });
 
 app.on('window-all-closed', () => {

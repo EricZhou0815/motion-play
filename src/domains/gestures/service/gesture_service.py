@@ -9,29 +9,39 @@ class GestureService:
         self.repo = repo
         self.auth = auth
     
-    def register_user(self, username: str, password_raw: str) -> str:
+    def register_user(self, username: str, email: str, password_raw: str) -> str:
         """Logic for user registration."""
         if self.repo.get_user(username):
             return "Username already exists. Please choose another."
+        
+        if hasattr(self.repo, 'get_user_by_email') and self.repo.get_user_by_email(email):
+            return "Email already registered. Please login."
 
         user = UserDto(
             username=username,
+            email=email,
             password_hash=self.auth.hash_password(password_raw),
             gestures=[]
         )
         self.repo.upsert_user(user)
         return "User registered successfully!"
 
-    def login_user(self, username: str, password_raw: str) -> str:
-        """Logs in a user by verifying the username and password."""
-        user = self.repo.get_user(username)
+    def login_user(self, username_or_email: str, password_raw: str) -> str:
+        """Logs in a user by verifying the username/email and password."""
+        # Check username first
+        user = self.repo.get_user(username_or_email)
+        
+        # Then check email if username didn't match
+        if not user and hasattr(self.repo, 'get_user_by_email'):
+            user = self.repo.get_user_by_email(username_or_email)
+
         if not user:
             return "User does not exist."
 
         if not self.auth.check_password(password_raw, user.password_hash):
             return "Incorrect password."
         
-        return "Login successful!"
+        return f"Login successful!:{user.username}"
     
     def add_gesture(self, username: str, gesture: GestureConfig) -> str:
         """Logic for adding a gesture with validation."""

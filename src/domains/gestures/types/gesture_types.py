@@ -18,6 +18,7 @@ class GestureConfig(BaseModel):
 
 class UserDto(BaseModel):
     username: str
+    email: Optional[str] = None
     password_hash: bytes
     created_at: datetime = Field(default_factory=datetime.utcnow)
     gestures: List[GestureConfig] = []
