@@ -1,80 +1,91 @@
+# 🎮 Motion Play: Immersive AI Gesture Controller
 
-## 🎮 Running Motion-Play (Project Specific)
+Motion Play is a cutting-edge **Human-Interface Engine** that transforms your body's physical movements into real-time PC inputs. Using Computer Vision (MediaPipe) and a high-performance Python-to-Electron bridge, it allows you to play games, navigate your PC, and trigger custom automation entirely through gestures.
 
-### 1. Prerequisite: Local Infrastructure
-Ensure you have **MongoDB** running locally. The default connection string is `mongodb://localhost:27017`.
+![Motion Play Screenshot](https://images.unsplash.com/photo-1614850523296-e8c0a0c4f8b1?auto=format&fit=crop&q=80&w=1200)
 
-### 2. Run the Unified Application
-The project now runs through the **Harness Architecture**. This initializes the Camera Runtime, Vision Providers, and Gesture Services:
+---
+
+## ✨ Key Features
+
+*   **⚡ Full-Body Recognition**: Integrated **MediaPipe V2** for sub-millisecond skeletal tracking.
+*   **🥋 Built-in Combat Moves**:
+    *   **Jump** → `Space`
+    *   **Lean Left/Right** → `A` / `D` (Steering)
+    *   **Walking in Place** → `W` (Forward movement)
+    *   **Arm Raised (L/R)** → Trigger keys `1` & `2`
+    *   **Step Back** → `S` (Reverse)
+*   **📸 Dynamic Capture**: Record and save your own unique poses to the local SQLite database.
+*   **🎹 Intelligent Input Toggle**:
+    *   **Real Keyboard**: The engine acts as a physical HID device, sending keystrokes to your OS.
+    *   **Display Mode (Safe)**: Visual feedback only in the UI—see what *would* have been pressed without affecting your PC.
+*   **🌀 Interactive HUD**: Premium Electron-based interface with live skeletal overlays and input "Echo" feedback.
+*   **🛑 Graceful Lifecycle**: Integrated Power control that safely brings down both the UI and the Camera hardware.
+
+---
+
+## 🛠 Tech Stack
+
+*   **Backend**: Python 3.11+, MediaPipe, OpenCV, SQLite, Pydantic.
+*   **Frontend**: Electron, React 18, Vite, Lucide Icons.
+*   **Engineering**: Harness Standard Architecture (Layered Domain Design).
+
+---
+
+## 🚀 Getting Started
+
+### 1. Prerequisites
+Ensure you have **Python 3.11+** and **Node.js** installed.
+
+### 2. Python Engine Setup
+Install the core vision and input dependencies:
 ```bash
-# Start the real-time camera loop and gesture recognition
-python3 run.py
+pip install -r requirements.txt
 ```
 
-### 3. Run Semantic & Unit Tests
-Continuous feedback is provided by the test suite:
+### 3. UI Setup
+Install the Node dependencies for the Electron interface:
 ```bash
-# Verify Recognition Logic and Gesture CRUD
-PYTHONPATH=src pytest tests/domains/gestures/
+cd ui
+npm install
 ```
 
-### 4. Run the Architecture Linter
-Maintain the layered boundaries (`Types → Config → Repo → Service → Runtime`):
+### 4. Run the Application
+Start the full development environment (Vite + Electron + Python Sidecar):
 ```bash
-python3 scripts/lint/check_imports.py --root .
+cd ui
+npm run electron:dev
 ```
 
 ---
 
+## 🕹 Usage Guide
 
-## 🚀 How to Use This Harness in a Project
-
-
-You can apply this harness to any new or existing project to make it "agent-ready".
-
-### 1. Copy the Harness
-Copy the contents of this repository into the root directory of your project. The `docs/` folder and the root markdown files will become the central nervous system for your AI agents.
-
-### 2. Configure the Architecture Linter
-If you are applying this to an existing codebase with custom folder names (e.g., `workers/` instead of `runtime/`), copy `.harness.json.example` to `.harness.json` and adjust the mappings so the import linter understands your structure.
-
-### 3. Fill Out `PRODUCT_SENSE.md` (CRITICAL)
-Agents do not know your business. If you ask an agent to build a feature without context, it will hallucinate scope.
-Open `PRODUCT_SENSE.md` and replace all `[REQUIRED]` placeholders with your actual user journeys, product goals, and edge cases. **Do not let an agent write code until this is filled out.**
-
-### 4. Direct the Agent
-Point your coding agent (e.g., Cline, Cursor, Aider) at your project.
-Start by saying: *"Read `AGENTS.md` and familiarise yourself with the repository rules before executing my next task."*
+1.  **Calibration**: 
+    When the engine starts, stand in view of the camera. Click **RE-CALIBRATE** to set your baseline height and skeletal proportions. This is critical for accurate jump and walking detection.
+2.  **Safety First (Input Toggle)**:
+    Use the **Real Keyboard** toggle in the sidebar. When first testing gestures, keep this **OFF** to avoid accidental keystrokes in other applications.
+3.  **Input Echo**:
+    When a gesture is detected, a high-visibility holographic "Echo" of the key will appear in the center of the viewport.
 
 ---
 
-## 🧠 The Architecture of the Harness
+## 🛡 Engineering Standard (The Harness)
 
-This harness uses **Progressive Disclosure** so agents don't get overwhelmed with context.
+This project is built using the **Harness Engineering** principles, making it highly optimized for AI-assisted development and architectural integrity.
 
-1. **`AGENTS.md`** is the entry point. It's a map. It tells the agent what other files exist.
-2. **`PRODUCT_SENSE.md`** defines the "why" and explicitly forbids out-of-scope work.
-3. **`ARCHITECTURE.md`** defines the "where". It strictly types out the layered domain architecture (`Types → Config → Repo → Service → Runtime → UI`).
-4. **`GOLDEN_PRINCIPLES.md`** covers mechanical invariants (e.g., "don't reinvent shared utilities", "always use boundaries").
-5. **`AGENT_LOOP.md`** is the procedural protocol. It dictates exactly what the agent must do locally (lint, tests, self-review) before claiming a task is done.
-
-### The Enforcement Mechanism
-
-Words in markdown files are suggestions. Code is an invariant.
-This harness includes `scripts/lint/check_imports.py`. It mechanically enforces the dependency rules defined in `ARCHITECTURE.md`. 
-
-If an agent makes a mistake—like making the `UI` layer directly import a database `Repo`—the linter fails locally, forcing the agent to fix its own architectural drift before opening a PR.
+*   **Layered Design**: `Types → Config → Repo → Service → Runtime → UI`.
+*   **Architectural Linter**: 
+    ```bash
+    python3 scripts/lint/check_imports.py --root .
+    ```
+*   **Test Suite**: Verify recognition logic and repository CRUD operations:
+    ```bash
+    PYTHONPATH=src pytest tests/
+    ```
+*   **Context Maps**: Read `harness/AGENTS.md` to understand the codebase structure.
 
 ---
 
-## 🧑‍💻 The Human's Job
-
-When you shift to agent-first development, your role changes from **Author** to **Reviewer and Architect**.
-
-Your day-to-day responsibilities:
-1. **Writing Specs:** creating clear, bounded task descriptions in `docs/product-specs/`.
-2. **Updating Context:** maintaining `PRODUCT_SENSE.md` when business rules change.
-3. **Approving Designs:** reviewing new architectural patterns proposed by agents in `docs/design-docs/`.
-4. **Enforcing the Loop:** rejecting agent pull requests if the agent skipped the `AGENT_LOOP.md` self-validation cycle.
-
-By mechanically locking down the architecture, testing, and dependency rules, you free the agents to do what they do best: writing high-throughput code at extreme velocity.
+## 📄 License
+MIT © Eric Zhou

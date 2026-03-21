@@ -1,0 +1,9 @@
+opencv-python
+mediapipe
+pynput
+pyautogui
+pydantic
+pydantic-settings
+pymongo
+bcrypt
+pytest
