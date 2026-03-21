@@ -29,14 +29,14 @@ electron_1.contextBridge.exposeInMainWorld('electronAPI', {
     quitApp: () => {
         electron_1.ipcRenderer.send('quit-app');
     },
-    startEngine: () => {
-        electron_1.ipcRenderer.send('start-engine');
+    startEngine: (username) => {
+        electron_1.ipcRenderer.send('start-engine', username);
     },
     stopEngine: () => {
         electron_1.ipcRenderer.send('stop-engine');
     },
-    updateGesture: (username, id, key, name) => {
-        electron_1.ipcRenderer.send('update-gesture', username, id, key, name);
+    updateGesture: (username, id, key, name, sensitivity) => {
+        electron_1.ipcRenderer.send('update-gesture', username, id, key, name, sensitivity);
     },
     deleteGesture: (username, id) => {
         electron_1.ipcRenderer.send('delete-gesture', username, id);

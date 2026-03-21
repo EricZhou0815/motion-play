@@ -29,6 +29,8 @@ def main():
                 updates["keyboard_input"] = sys.argv[4]
             if len(sys.argv) >= 6 and sys.argv[5] != "null":
                 updates["gesture_name"] = sys.argv[5]
+            if len(sys.argv) >= 7 and sys.argv[6] != "null":
+                updates["sensitivity"] = float(sys.argv[6])
             
             gesture_service.update_gesture(target_user, gid, updates)
             print(f"✅ Gesture {gid} updated.", flush=True)
@@ -67,16 +69,18 @@ def main():
             # 🚀 Heavy Engine Startup (Full Vision Import)
             from providers.vision_provider import VisionProvider
             from providers.input_provider import InputProvider
+            from providers.telemetry_provider import TelemetryProvider
             from domains.gestures.service.recognition_service import RecognitionService
             from domains.gestures.runtime.camera_runtime import CameraRuntime
             
             target_user = sys.argv[2]
             vision = VisionProvider()
             input_prov = InputProvider()
+            telemetry = TelemetryProvider()
             recognition = RecognitionService()
             
             print(f"🌟 Starting Motion-Play Harness for user: {target_user}...")
-            runtime = CameraRuntime(vision, recognition, input_prov, gesture_service, target_user)
+            runtime = CameraRuntime(vision, recognition, input_prov, gesture_service, telemetry, target_user)
             try:
                 runtime.run()
             except KeyboardInterrupt:
@@ -89,6 +93,7 @@ def main():
     # 🚀 Default Runtime (Legacy Fallback)
     from providers.vision_provider import VisionProvider
     from providers.input_provider import InputProvider
+    from providers.telemetry_provider import TelemetryProvider
     from domains.gestures.service.recognition_service import RecognitionService
     from domains.gestures.runtime.camera_runtime import CameraRuntime
     from domains.gestures.service.gesture_service import GestureService
@@ -97,13 +102,14 @@ def main():
 
     vision = VisionProvider()
     input_prov = InputProvider()
+    telemetry = TelemetryProvider()
     recognition = RecognitionService()
     auth = AuthProvider()
     repo = SqliteGestureRepo("motion_play.db")
     gesture_service = GestureService(repo, auth)
 
     print("🌟 Starting DEFAULT Motion-Play Harness...")
-    runtime = CameraRuntime(vision, recognition, input_prov, gesture_service, "player1")
+    runtime = CameraRuntime(vision, recognition, input_prov, gesture_service, telemetry, "player1")
     
     try:
         runtime.run()

@@ -29,14 +29,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
     quitApp: () => {
         ipcRenderer.send('quit-app');
     },
-    startEngine: () => {
-        ipcRenderer.send('start-engine');
+    startEngine: (username: string) => {
+        ipcRenderer.send('start-engine', username);
     },
     stopEngine: () => {
         ipcRenderer.send('stop-engine');
     },
-    updateGesture: (username: string, id: number, key: string | null, name: string | null) => {
-        ipcRenderer.send('update-gesture', username, id, key, name);
+    updateGesture: (username: string, id: number, key: string | null, name: string | null, sensitivity: number | null) => {
+        ipcRenderer.send('update-gesture', username, id, key, name, sensitivity);
     },
     deleteGesture: (username: string, id: number) => {
         ipcRenderer.send('delete-gesture', username, id);

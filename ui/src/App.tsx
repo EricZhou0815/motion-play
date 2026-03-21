@@ -16,7 +16,7 @@ declare global {
             quitApp: () => void;
             startEngine: (username: string) => void;
             stopEngine: () => void;
-            updateGesture: (username: string, id: number, key: string | null, name: string | null) => void;
+            updateGesture: (username: string, id: number, key: string | null, name: string | null, sensitivity: number | null) => void;
             deleteGesture: (username: string, id: number) => void;
             login: (userOrEmail: string, pass: string) => Promise<{success: boolean, user?: string, error?: string}>;
             register: (user: string, email: string, pass: string) => Promise<{success: boolean, user?: string, error?: string}>;
@@ -115,21 +115,22 @@ const App: React.FC = () => {
         }
     }, [editingGesture]);
 
-    const handleUpdateGesture = (id: number, newKey: string | null, newName: string | null) => {
+    const handleUpdateGesture = (id: number, newKey: string | null, newName: string | null, sensitivity: number | null = null) => {
         if (window.electronAPI && user) {
-            window.electronAPI.updateGesture(user, id, newKey, newName);
+            window.electronAPI.updateGesture(user, id, newKey, newName, sensitivity);
             setGestures(prev => prev.map(g => {
                 if (g.gesture_id === id) {
                     return { 
                         ...g, 
                         keyboard_input: newKey ?? g.keyboard_input,
-                        gesture_name: newName ?? g.gesture_name
+                        gesture_name: newName ?? g.gesture_name,
+                        sensitivity: sensitivity ?? (g.sensitivity ?? 0.5)
                     };
                 }
                 return g;
             }));
-            setEditingGesture(null);
-            setEditingName(null);
+            if (newKey) setEditingGesture(null);
+            if (newName) setEditingName(null);
         }
     };
 
@@ -398,6 +399,23 @@ const App: React.FC = () => {
                                                 onClick={() => setEditingGesture(editingGesture === g.gesture_id ? null : g.gesture_id)}
                                             >
                                                 {editingGesture === g.gesture_id ? 'PRESS ANY KEY' : g.keyboard_input}
+                                            </div>
+                                            
+                                            {/* 🎚 Sensitivity Slider */}
+                                            <div className="sensitivity-control">
+                                                <div className="control-label">
+                                                    <span>SENSITIVITY</span>
+                                                    <span className="control-val">{(g.sensitivity ?? 0.5).toFixed(1)}</span>
+                                                </div>
+                                                <input 
+                                                    type="range" 
+                                                    min="0" 
+                                                    max="1" 
+                                                    step="0.05" 
+                                                    value={g.sensitivity ?? 0.5} 
+                                                    onChange={(e) => handleUpdateGesture(g.gesture_id, null, null, parseFloat(e.target.value))}
+                                                    className="sensitivity-slider"
+                                                />
                                             </div>
                                         </div>
                                         <div className="gesture-card-actions">

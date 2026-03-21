@@ -60,7 +60,19 @@ function createWindow() {
     else {
         mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
     }
-    mainWindow.on('closed', () => (mainWindow = null));
+    mainWindow.on('closed', () => {
+        mainWindow = null;
+        shutdownPython();
+        // Since this is a harness app, we quit when the window is closed
+        if (process.platform !== 'darwin') {
+            electron_1.app.quit();
+        }
+        else {
+            // Optional: for macOS, we can either stay in dock or quit. 
+            // In our case, the engine MUST stop.
+            electron_1.app.quit();
+        }
+    });
 }
 // ✨ Sidecar Engine: Spawning Python (Absolute Pathing)
 function spawnPythonEngine(username = 'player1') {
@@ -128,6 +140,15 @@ function spawnPythonEngine(username = 'player1') {
         console.error(`❌ Failed to start Python process: ${err.message}`);
     });
 }
+// ✨ Universal Graceful Shutdown
+function shutdownPython() {
+    if (pythonProcess) {
+        process.stdout.write("🛑 Initiating graceful Python shutdown...\n");
+        pythonProcess.stdin?.write("QUIT\n");
+        pythonProcess.kill('SIGTERM'); // Backup if stdin is blocked
+        pythonProcess = null;
+    }
+}
 // 🔌 UI -> Engine Control Logic
 electron_1.ipcMain.on('capture-gesture', (_event, name, key) => {
     if (pythonProcess && pythonProcess.stdin) {
@@ -154,18 +175,19 @@ electron_1.ipcMain.on('stop-engine', () => {
         setTimeout(() => procToKill.kill(), 500);
     }
 });
-electron_1.ipcMain.on('update-gesture', (_event, username, id, newKey, newName) => {
+electron_1.ipcMain.on('update-gesture', (_event, username, id, newKey, newName, sensitivity) => {
     const pythonBinary = 'python3';
     const engineScript = path.resolve(electron_1.app.getAppPath(), '../src/main.py');
     const srcPath = path.resolve(electron_1.app.getAppPath(), '../src');
-    process.stdout.write(`🛠 [Electron] One-shot Update [${username}]: ${id} -> ${newKey || '-'} / ${newName || '-'}\n`);
+    process.stdout.write(`🛠 [Electron] One-shot Update [${username}]: ${id} -> ${newKey || '-'} / ${newName || '-'} (S:${sensitivity})\n`);
     (0, child_process_1.spawn)(pythonBinary, [
         engineScript,
         'update',
         username,
         id.toString(),
         newKey || 'null',
-        newName || 'null'
+        newName || 'null',
+        sensitivity != null ? sensitivity.toString() : 'null'
     ], {
         env: { ...process.env, PYTHONPATH: srcPath }
     });
@@ -256,13 +278,10 @@ electron_1.ipcMain.handle('register', async (_event, user, email, pwd) => {
     });
 });
 electron_1.ipcMain.on('quit-app', () => {
-    if (pythonProcess) {
-        pythonProcess.stdin?.write("QUIT\n");
-    }
-    // Small delay to let Python confirm or just exit
+    shutdownPython();
     setTimeout(() => {
         electron_1.app.quit();
-    }, 200);
+    }, 300);
 });
 electron_1.app.on('ready', () => {
     createWindow();
@@ -272,10 +291,11 @@ electron_1.app.on('window-all-closed', () => {
         electron_1.app.quit();
     }
 });
+electron_1.app.on('will-quit', () => {
+    shutdownPython();
+});
 electron_1.app.on('quit', () => {
-    if (pythonProcess) {
-        pythonProcess.kill();
-    }
+    // Final cleanup
 });
 electron_1.app.on('activate', () => {
     if (mainWindow === null) {

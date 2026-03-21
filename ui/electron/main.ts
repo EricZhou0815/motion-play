@@ -28,7 +28,18 @@ function createWindow() {
         mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
     }
 
-    mainWindow.on('closed', () => (mainWindow = null));
+    mainWindow.on('closed', () => {
+        mainWindow = null;
+        shutdownPython();
+        // Since this is a harness app, we quit when the window is closed
+        if (process.platform !== 'darwin') {
+            app.quit();
+        } else {
+            // Optional: for macOS, we can either stay in dock or quit. 
+            // In our case, the engine MUST stop.
+            app.quit(); 
+        }
+    });
 }
 
 // ✨ Sidecar Engine: Spawning Python (Absolute Pathing)
@@ -105,6 +116,16 @@ function spawnPythonEngine(username: string = 'player1') {
     });
 }
 
+// ✨ Universal Graceful Shutdown
+function shutdownPython() {
+    if (pythonProcess) {
+        process.stdout.write("🛑 Initiating graceful Python shutdown...\n");
+        pythonProcess.stdin?.write("QUIT\n");
+        pythonProcess.kill('SIGTERM'); // Backup if stdin is blocked
+        pythonProcess = null;
+    }
+}
+
 // 🔌 UI -> Engine Control Logic
 ipcMain.on('capture-gesture', (_event, name, key) => {
     if (pythonProcess && pythonProcess.stdin) {
@@ -135,19 +156,20 @@ ipcMain.on('stop-engine', () => {
     }
 });
 
-ipcMain.on('update-gesture', (_event, username: string, id: number, newKey: string | null, newName: string | null) => {
+ipcMain.on('update-gesture', (_event, username: string, id: number, newKey: string | null, newName: string | null, sensitivity: number | null) => {
     const pythonBinary = 'python3';
     const engineScript = path.resolve(app.getAppPath(), '../src/main.py');
     const srcPath = path.resolve(app.getAppPath(), '../src');
 
-    process.stdout.write(`🛠 [Electron] One-shot Update [${username}]: ${id} -> ${newKey || '-'} / ${newName || '-'}\n`);
+    process.stdout.write(`🛠 [Electron] One-shot Update [${username}]: ${id} -> ${newKey || '-'} / ${newName || '-'} (S:${sensitivity})\n`);
     spawn(pythonBinary, [
         engineScript, 
         'update', 
         username,
         id.toString(), 
         newKey || 'null', 
-        newName || 'null'
+        newName || 'null',
+        sensitivity != null ? sensitivity.toString() : 'null'
     ], {
         env: { ...process.env, PYTHONPATH: srcPath }
     });
@@ -251,13 +273,10 @@ ipcMain.handle('register', async (_event, user, email, pwd) => {
 });
 
 ipcMain.on('quit-app', () => {
-    if (pythonProcess) {
-        pythonProcess.stdin?.write("QUIT\n");
-    }
-    // Small delay to let Python confirm or just exit
+    shutdownPython();
     setTimeout(() => {
         app.quit();
-    }, 200);
+    }, 300);
 });
 
 app.on('ready', () => {
@@ -270,10 +289,12 @@ app.on('window-all-closed', () => {
     }
 });
 
+app.on('will-quit', () => {
+    shutdownPython();
+});
+
 app.on('quit', () => {
-    if (pythonProcess) {
-        pythonProcess.kill();
-    }
+    // Final cleanup
 });
 
 app.on('activate', () => {

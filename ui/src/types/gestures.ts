@@ -8,6 +8,8 @@ export interface GestureConfig {
     gesture_name: string;
     keyboard_input: string;
     landmarks?: Record<string, Coordinate>;
+    reference_signature?: number[];
+    sensitivity?: number;
     created_at?: string;
     updated_at?: string;
 }
